@@ -1,0 +1,12 @@
+# Publish only the compiled portfolio and its local assets.
+exclude:
+  - AGENTS.md
+  - README.md
+  - design-qa.md
+  - package.json
+  - package-lock.json
+  - scripts
+  - src
+  - tests
+  - vite.config.mjs
+  - worker

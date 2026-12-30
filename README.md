@@ -1,2 +1,34 @@
-# Personal-PortfolioV2
-My own website with a different theme
+# Zheng Haowei · Portfolio
+
+[Open the portfolio](https://zhenghaoweivsc.github.io/Portfolio/)
+
+Two independently rotating Earths approach each other over one calendar year. Drag either globe to spin it. Select the day Earth for Experience or the night Earth for Projects. Tab, the arrow keys, Enter and Escape also work. Each section remembers its reading position until the page is reloaded.
+
+## Timeline
+
+The shared clock uses 30 December at 20:00 UTC each year. The first planned collision is 30 December 2027. Visitors who arrive after the twelve-second impact sequence see the next approach. Reduced motion disables the idle rotation, release momentum, camera move and impact animation. The timeline uses the device clock, so an inaccurate clock will shift the event for that visitor.
+
+## Development
+
+Use a current Node.js LTS release with npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Edit the app in `src/`. Its two original HTML sections and profile are in `src/portfolio/`. Tests compare these with the original [Boatfolio](https://github.com/ZhengHaoweiVSC/ZhengHaoweiVSC.github.io) content.
+
+The local dev path `/tests/preview.html?time=-5&play` runs the collision from five seconds before impact. Omit `&play` for a fixed timestamp or add `&cpu` to check the software renderer. This test entry is excluded from Pages.
+
+## Release
+
+```sh
+npm run pages
+```
+
+This builds the site, runs the tests and updates the generated root `index.html` and `public/compiled/`. Commit both with source changes. GitHub Pages serves the root of `main`. The standalone static build is also available in `dist/client/` after building.
+
+## Assets
+
+The Earth day, night and cloud maps by [Solar System Scope](https://www.solarsystemscope.com/textures/) are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were resized from 8K to 4096 × 2048, encoded as WebP and shaded at runtime. The background is an original generated starfield. The project photographs, screenshots and flight illustration come from the previous portfolio. Font, React and Phosphor licences are in [public/licenses](public/licenses).

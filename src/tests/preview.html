@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<base href="../">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collision rehearsal</title>
+<script type="module">
+  // Isolated Vite test entry point, never included in the production build.
+  const opts = new URLSearchParams(location.search)
+  const at = Number(opts.get('time') ?? -4)
+  const start = performance.now()
+  Date.now = () => Date.UTC(2027,11,30,20) + at*1000 + (opts.has('play') ? performance.now()-start : 0)
+  if (opts.has('cpu')) {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function(kind,...options) {
+      return kind === 'webgl2' ? null : original.call(this,kind,...options)
+    }
+  }
+  await import('/main.jsx')
+</script>
+</head>
+<body><div id="root"></div></body>
+</html>

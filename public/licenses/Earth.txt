@@ -1,0 +1,5 @@
+Earth Day Map, Earth Night Map and Earth Clouds by Solar System Scope
+https://www.solarsystemscope.com/textures/
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Changes include resizing from 8K to 4096 × 2048, conversion to WebP and real-time shading.

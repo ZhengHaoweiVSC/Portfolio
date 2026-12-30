@@ -1,0 +1,119 @@
+import { initialGap } from './orbit'
+import fragment from './earth.frag?raw'
+
+const vertex = `#version 300 es
+void main() {
+  vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  gl_Position = vec4(p * 2. - 1., 0., 1.);
+}`
+
+const maps = [
+  ['surfaceMap', 'earth/daymap.webp'], ['cloudMap', 'earth/clouds.webp'],
+  ['nightMap', 'earth/nightmap.webp'], ['skyMap', 'space.webp'],
+]
+
+export async function loadMaps() {
+  return Promise.all(maps.map(async ([, path]) => {
+    const image = new Image()
+    image.src = path
+    await image.decode()
+    return image
+  }))
+}
+
+export function createRenderer(canvas, images) {
+  const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false })
+  if (!gl) return null
+  const program = gl.createProgram()
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
+    const shader = gl.createShader(type)
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+    gl.deleteShader(shader)
+  }
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const log = gl.getAttachedShaders(program).map(shader => gl.getShaderInfoLog(shader))
+    throw new Error(log.join(' ') + gl.getProgramInfoLog(program))
+  }
+  gl.useProgram(program)
+  const location = name => gl.getUniformLocation(program, name)
+  const uniforms = Object.fromEntries(['resolution','unit','sun','planets','angles','blast','heat','focus']
+    .map(name => [name, location(name)]))
+  const textures = maps.map(([name], i) => {
+    const texture = gl.createTexture()
+    gl.activeTexture(gl.TEXTURE0 + i)
+    gl.bindTexture(gl.TEXTURE_2D, texture)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, images[i])
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.uniform1i(location(name), i)
+    return texture
+  })
+  return {
+    draw({w,h,scale,planets,sun,focus=0,index}, angles, {blast,gap}) {
+      const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3800000/(w*h)))
+      const width = Math.round(w*ratio), height = Math.round(h*ratio)
+      if(canvas.width !== width || canvas.height !== height){
+        canvas.width = width
+        canvas.height = height
+        gl.viewport(0,0,width,height)
+        gl.uniform2f(uniforms.resolution,width,height)
+      }
+      gl.uniform3fv(uniforms.planets,planets.flatMap(p=>[p.x*ratio,p.y*ratio,p.r*ratio]))
+      gl.uniform2f(uniforms.sun,sun.x*ratio,sun.y*ratio)
+      gl.uniform1f(uniforms.unit,scale*ratio)
+      gl.uniform3fv(uniforms.angles,angles.flat())
+      gl.uniform2f(uniforms.focus,index?0:focus,index?focus:0)
+      gl.uniform1f(uniforms.blast,blast)
+      gl.uniform1f(uniforms.heat,1-gap/initialGap)
+      gl.drawArrays(gl.TRIANGLES,0,3)
+    },
+    dispose() {
+      textures.forEach(t=>gl.deleteTexture(t))
+      gl.deleteProgram(program)
+    }
+  }
+}
+
+// Ballistic fragments travel out in 3D. Perspective makes near fragments
+// larger and faster. Seeded trajectories keep the blast stable across frames.
+export function debris(canvas, {w,h,scale,sun}, time) {
+  if(time<0 || time>=8) {
+    if(!canvas.hidden) canvas.hidden=true
+    return
+  }
+  canvas.hidden=false
+  const ctx=canvas.getContext('2d')
+  if(canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h }
+  ctx.clearRect(0,0,w,h)
+  let seed=901
+  const rand=()=> (seed=seed*16807%2147483647)/2147483647
+  for(let i=0;i<2400;i++){
+    const angle=rand()*Math.PI*2
+    const z=rand()*2-1
+    const age=time-rand()*2.2
+    const distance=(.07+rand()*.27)*age
+    const depth=1/Math.max(.1,1-z*distance*.58)
+    const size=(.0006+Math.pow(rand(),10)*.005)*scale*depth
+    const rotation=angle+rand()*age*3
+    const hot=rand()
+    if(age<0)continue
+    const radius=distance*depth*scale*Math.sqrt(1-z*z)
+    const x=sun.x+radius*Math.cos(angle), y=sun.y+radius*Math.sin(angle)
+    if(x<0 || x>w || y<0 || y>h)continue
+    ctx.globalAlpha=Math.min(1,(8-time)*.6,age*2,radius/(scale*.28))
+    ctx.fillStyle=hot>.74?'#ffde95':hot>.36?'#ff812f':'#54241a'
+    ctx.setTransform(Math.cos(rotation),Math.sin(rotation),-Math.sin(rotation),Math.cos(rotation),x,y)
+    ctx.beginPath()
+    ctx.moveTo(-size,0)
+    ctx.lineTo(-size*.67,-size*.41)
+    ctx.lineTo(size,-size*.26)
+    ctx.lineTo(.24*size,size*.47)
+    ctx.lineTo(-size*.63,size*.25)
+    ctx.fill()
+  }
+  ctx.resetTransform()
+}
