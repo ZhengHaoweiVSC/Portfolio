@@ -10,6 +10,6 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 ## Portfolio design decisions
 
-Keep the name as plain type, without a planet logo, badge or adjacent icon. Keep the imported profile, projects and experience wording verbatim, including punctuation and grammar. The two Earths are the only navigation on the opening screen.
+Keep the name as plain type, without a planet logo, badge or adjacent icon. Keep the imported profile, projects and experience wording verbatim, including punctuation and grammar. Use the two Earths for Experience and Projects. The small rotating Moon near the upper-right opens the build log. Show awards as text without decorative stars.
 
 Leave the scene free of visible gesture instructions. Use the Earth labels, pointer shape, focus and hover feedback for discovery. Keep the larger initial separation so the year-long approach is visible.

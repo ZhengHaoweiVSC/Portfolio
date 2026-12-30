@@ -6,8 +6,8 @@ export function mountScene(stage) {
   const particles = stage.querySelector('.debris')
   const controls = [...stage.querySelectorAll('.globe')]
   const prefersStill = matchMedia('(prefers-reduced-motion: reduce)')
-  const rotations = [[-1.83,.46,0],[1.49,.5,.08]]
-  const velocities = [[0,0],[0,0]]
+  const rotations = [[-1.83,.46,0],[1.49,.5,.08],[.05,.10,0]]
+  const velocities = rotations.map(()=>[0,0])
   const events = new AbortController()
   const { signal } = events
   let renderer, frame, drag, ignoreClick, size, software=false
@@ -43,7 +43,8 @@ export function mountScene(stage) {
 
   function spin(i, dx, dy) {
     rotations[i][0] -= dx
-    rotations[i][1] = Math.max(-1.5,Math.min(1.5,rotations[i][1]+dy))
+    const limit = i === 2 ? .68 : 1.4
+    rotations[i][1] = Math.max(-limit,Math.min(limit,rotations[i][1]+dy))
   }
 
   controls.forEach((el,i)=>{
@@ -62,7 +63,7 @@ export function mountScene(stage) {
       dx/=r
       dy/=r
       // Keep the dragged point moving under the pointer even on a tilted axis.
-      const tilt = i===0 ? -.23 : .29
+      const tilt = [-.23,.29,-.13][i]
       const u = dx*Math.cos(tilt)-dy*Math.sin(tilt)
       const v = dy*Math.cos(tilt)+dx*Math.sin(tilt)
       spin(i,u,v)
@@ -113,7 +114,7 @@ export function mountScene(stage) {
       spin(i,velocity[0]*dt,velocity[1]*dt)
       velocity[0]*=Math.exp(-dt*3.1)
       velocity[1]*=Math.exp(-dt*4)
-      angles[0]+=(i === 0 ? .012 : -.009)*dt
+      angles[0]+=[.012,-.009,.018][i]*dt
       angles[2]+=.00038*dt
     })
     const change = dt / .54

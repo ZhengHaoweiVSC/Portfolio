@@ -8,11 +8,13 @@ import { mountScene } from './scene/controller'
 import { cycle, units } from './scene/orbit'
 import profile from './portfolio/profile.json'
 import experience from './portfolio/experience.html?raw'
+import moon from './portfolio/moon.html?raw'
 import projects from './portfolio/projects.html?raw'
 
 const sections = [
   { label: 'Experience', html: experience },
   { label: 'Projects', html: projects },
+  { label: 'Moon · How I built this site', html: moon },
 ]
 
 function Countdown() {
@@ -37,6 +39,10 @@ function Countdown() {
 
 function Inspection({ index, onClose, memory }) {
   const dialog = useRef(null)
+  const identity = <div className="identity">
+    <h2>{profile.name}</h2>
+    <p>{profile.bio}</p>
+  </div>
   useLayoutEffect(() => {
     const panel = dialog.current
     const scroller = panel.querySelector('.scroll')
@@ -55,17 +61,15 @@ function Inspection({ index, onClose, memory }) {
   return (
     <dialog className={index ? "left" : "right"} ref={dialog} aria-label={sections[index].label} onCancel={onClose}
       onClick={event => { if (event.target === dialog.current) onClose() }}>
+      {index !== 2 && identity}
       <div className="reader">
         <nav>
           <button onClick={onClose} autoFocus><ArrowLeft/>Return to orbit</button>
           <a href={profile.github} target="_blank" rel="noopener"><GithubLogo weight="fill"/>GitHub<ArrowUpRight/></a>
         </nav>
         <div className="scroll" tabIndex="0" role="region" aria-label={sections[index].label}>
-          <div className="identity">
-            <h2>{profile.name}</h2>
-            <p>{profile.bio}</p>
-          </div>
-          {/* Only the two trusted, versioned HTML fragments from the previous site. */}
+          {index === 0 && identity}
+          {/* Trusted, versioned HTML fragments only. */}
           <div dangerouslySetInnerHTML={{ __html: sections[index].html }} />
         </div>
       </div>
@@ -89,16 +93,17 @@ export function App() {
       {sections.map(({ label },i) => (
         <button key={label} className={'globe globe-' + i} onClick={e => { e.currentTarget.focus({preventScroll:true}); setActive(i) }}
           aria-haspopup="dialog" aria-label={label} aria-describedby="keys">
+          {i===2 ? <span className="lunar-caption">Build log <ArrowUpRight/></span> :
           <span className="callout">
             <span className="caption">
               <span className="eyebrow">Earth 0{i+1}</span>
               <span className="section-name">{label}<ArrowUpRight weight="regular"/></span>
             </span>
             <span className="leader"><Record weight="duotone"/></span>
-          </span>
+          </span>}
         </button>
       ))}
-      <p className="sr" id="keys">Use the arrow keys to rotate this Earth and Enter to inspect it. Escape returns to orbit.</p>
+      <p className="sr" id="keys">Use the arrow keys to rotate. Press Enter to inspect. Escape returns to orbit.</p>
       {active!==null && <Inspection memory={memory} index={active} onClose={() => setActive(null)} />}
     </main>
   )

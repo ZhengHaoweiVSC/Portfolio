@@ -25,6 +25,7 @@ function light(ctx,x,y,radius,stops) {
 export function softwareRenderer(canvas,images) {
   const ctx = canvas.getContext('2d')
   const [day,cloud,night] = images.slice(0,3).map(sample)
+  const moon = sample(images[4])
   const edge = 408
   const sphere = scratch(edge,edge)
   const pixels = sphere.createImageData(edge,edge)
@@ -36,7 +37,7 @@ export function softwareRenderer(canvas,images) {
   }
 
   function globe({x:cx,y:cy,r},[longitude,lat,wind],i,sun,time) {
-    const tilt = i ? .29 : -.23
+    const tilt = [-.23,.29,-.13][i]
     const ct = Math.cos(tilt), st = Math.sin(tilt), cl = Math.cos(lat), sl = Math.sin(lat)
     const {data} = pixels
     for(const [j,x,y,z] of points){
@@ -44,6 +45,14 @@ export function softwareRenderer(canvas,images) {
       const u = (Math.atan2(ct*x-st*y,sl*localY+cl*z)+longitude)*W/(2*Math.PI)+W/2
       const v = Math.asin(cl*localY-sl*z)*H/Math.PI+H/2
       const k = (Math.floor(v)*W+(Math.floor(u)&(W-1)))*4
+      if (i===2) {
+        const value = moon[k]*(.08+Math.sqrt(clamp(-.86*x+.41*y+.34*z)))
+        data[j]=value
+        data[j+1]=value
+        data[j+2]=value+5
+        data[j+3]=255
+        continue
+      }
       const c = cloud[(Math.floor(v)*W+(Math.floor(u+wind*W)&(W-1)))*4]/255
       const diffuse = clamp((i ? -.54*x-.84*y-.41*z : .57*x-.82*y+.24*z)*1.58+.09)
       const rim = (1-z)**3
@@ -59,7 +68,7 @@ export function softwareRenderer(canvas,images) {
       data[j+3]=255*(1-burn)
     }
     sphere.putImageData(pixels,0,0)
-    light(ctx,cx,cy,r*1.12,[[0,'#0000'],[.84,'#0000'],[.89,'#508eff99'],[1,'#0000']])
+    if(i!==2) light(ctx,cx,cy,r*1.12,[[0,'#0000'],[.84,'#0000'],[.89,'#508eff99'],[1,'#0000']])
     ctx.drawImage(sphere.canvas,cx-r,cy-r,2*r,2*r)
   }
 
@@ -69,7 +78,7 @@ export function softwareRenderer(canvas,images) {
       ctx.clearRect(0,0,w,h)
       const visibility = blast<0 ? 1 : blast<8 ? clamp(3-blast) : clamp((blast-8)/4)
       planets.forEach((planet,i)=>{
-        ctx.globalAlpha=visibility*(index===i?1:1-focus)
+        ctx.globalAlpha=(i===2 ? 1 : visibility)*(index===i?1:1-focus)
         if(ctx.globalAlpha)globe(planet,angles[i],i,sun,blast)
       })
       ctx.globalAlpha=(1-focus*.8)*(blast<0 ? 1 : clamp(8-blast)+clamp((blast-8)/4))

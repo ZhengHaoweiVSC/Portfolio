@@ -1,0 +1,19 @@
+<section id="build-log">
+  <h3>How I built this site</h3>
+  <p>On my <a href="https://zhenghaoweivsc.github.io/" target="_blank" rel="noopener">previous portfolio</a>, you sailed a boat between islands. Here, each Earth holds one part of my portfolio. The Moon is this site’s version of the Ship’s Log.</p>
+  <article>
+    <h4>Two views of Earth</h4>
+    <p>Both Earths use the same three maps. One shows the surface in daylight, one shows the lights of cities at night and one shows the clouds. A WebGL shader wraps them around a sphere and works out how much light reaches each point. The clouds move a little faster than the ground.</p>
+    <p>The Moon has its own surface map. All four maps come from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+  </article>
+  <article>
+    <h4>A year to impact</h4>
+    <p>The countdown uses your device’s clock. The closer it gets to 20:00 UTC on 30 December, the smaller the gap between the Earths. Spinning one changes what you see, but it won’t change when they collide.</p>
+    <p>At impact, cracks spread across both surfaces. A shock wave expands from the point of contact and fragments scatter into space. Twelve seconds later, both Earths are back for another year.</p>
+  </article>
+  <article>
+    <h4>Behind the scene</h4>
+    <p>React handles the portfolio panels. JavaScript tracks each spin and slows it down after you let go. If WebGL is unavailable, a smaller renderer draws the spheres on a 2D canvas. GitHub Pages hosts the site.</p>
+    <a class="source" href="https://github.com/ZhengHaoweiVSC/Portfolio" target="_blank" rel="noopener">View on GitHub ↗</a>
+  </article>
+</section>

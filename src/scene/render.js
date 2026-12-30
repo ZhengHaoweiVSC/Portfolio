@@ -9,7 +9,7 @@ void main() {
 
 const maps = [
   ['surfaceMap', 'earth/daymap.webp'], ['cloudMap', 'earth/clouds.webp'],
-  ['nightMap', 'earth/nightmap.webp'], ['skyMap', 'space.webp'],
+  ['nightMap', 'earth/nightmap.webp'], ['skyMap', 'space.webp'], ['moonMap', 'moon.webp'],
 ]
 
 export async function loadMaps() {
@@ -66,7 +66,7 @@ export function createRenderer(canvas, images) {
       gl.uniform2f(uniforms.sun,sun.x*ratio,sun.y*ratio)
       gl.uniform1f(uniforms.unit,scale*ratio)
       gl.uniform3fv(uniforms.angles,angles.flat())
-      gl.uniform2f(uniforms.focus,index?0:focus,index?focus:0)
+      gl.uniform3f(uniforms.focus,index===0?focus:0,index===1?focus:0,index===2?focus:0)
       gl.uniform1f(uniforms.blast,blast)
       gl.uniform1f(uniforms.heat,1-gap/initialGap)
       gl.drawArrays(gl.TRIANGLES,0,3)

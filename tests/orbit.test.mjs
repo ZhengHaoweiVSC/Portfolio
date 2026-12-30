@@ -36,9 +36,11 @@ test('viewport changes preserve tangency, hit regions and the inspection side', 
       assert.ok(Math.abs(Math.hypot(b.x-a.x,b.y-a.y)-(a.r+b.r)*(1+gap))<1e-6)
       for(const p of scene.planets) {
         assert.ok(p.x-p.r>0 && p.y-p.r>0 && p.x+p.r<w && p.y+p.r<h)
-        if(gap===0)assert.ok(Math.abs(Math.hypot(scene.sun.x-p.x,scene.sun.y-p.y)-p.r)<1e-6)
+        if(gap===0 && p!==scene.planets[2])assert.ok(Math.abs(Math.hypot(scene.sun.x-p.x,scene.sun.y-p.y)-p.r)<1e-6)
       }
-      if(w>=820)for(const i of [0,1]){
+      const moon=scene.planets[2]
+      for (const p of [a,b]) assert.ok(Math.hypot(moon.x-p.x,moon.y-p.y)>p.r+moon.r)
+      if(w>=820)for(const i of [0,1,2]){
         const p=inspect(scene,i,1).planets[i]
         assert.ok(i?p.x>w*.5:p.x<w*.5)
       }

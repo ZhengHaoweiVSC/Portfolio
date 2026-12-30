@@ -5,9 +5,10 @@ uniform vec2 sun;
 uniform float unit;
 uniform float blast;
 uniform float heat;
-uniform vec2 focus;
-uniform vec3 planets[2];
-uniform vec3 angles[2];
+uniform vec3 focus;
+uniform sampler2D moonMap;
+uniform vec3 planets[3];
+uniform vec3 angles[3];
 uniform sampler2D surfaceMap;
 uniform sampler2D nightMap;
 uniform sampler2D cloudMap;
@@ -121,6 +122,28 @@ vec3 earth(vec3 background, vec2 p, int index, float dist) {
   return mix(color,background,smoothstep(.48+fault.y,.68+fault.y,front));
 }
 
+vec3 moon(vec3 background, vec2 p) {
+  vec3 body = planets[2];
+  vec2 pos = (p-body.xy)/body.z;
+  float r = length(pos);
+  if (r>=1.) return background;
+  vec3 n = vec3(pos,sqrt(1.-r*r));
+  vec3 local = n;
+  local.xy = turn(-.13)*local.xy;
+  local.yz = turn(angles[2].y)*local.yz;
+  vec2 uv = vec2((atan(local.x,local.z)+angles[2].x)*.5,asin(local.y))/PI+.5;
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  dx.x -= round(dx.x); dy.x -= round(dy.x);
+  float rock = textureGrad(moonMap,uv,dx,dy).r;
+  float detail = textureGrad(moonMap,uv+vec2(.001,-.002),dx,dy).r;
+  float lambert = dot(n,normalize(vec3(-.86,.41,.34))) + (rock-detail)*.45;
+  vec3 silver = mix(vec3(.99,.98,1.),vec3(1.,.94,.85),n.y*.5+.5);
+  float albedo = pow(rock,1.55)*1.22;
+  vec3 color = albedo*(vec3(.064,.094,.15)+silver*pow(max(0.,lambert),.51));
+  color += vec3(.08,.13,.23)*pow(1.-n.z,3.)*.42;
+  return mix(background,color,smoothstep(0.,1.35,(1.-r)*body.z));
+}
+
 vec3 flare(vec2 v, float d) {
   float after = max(0.,blast);
   float power = 1.10+heat*.83+smoothstep(0.,1.85,after)*(1.-smoothstep(5.,9.,after))*4.;
@@ -161,9 +184,10 @@ void main() {
   float d = length(v);
   vec2 uv = (p-.5*resolution)/max(resolution.y,resolution.x*.5625)*vec2(.5625,1.)+.5;
   vec3 color = texture(skyMap,uv).rgb * vec3(.53,.65,.78);
-  color = mix(earth(color,p,0,d),color,focus.y);
-  color = mix(earth(color,p,1,d),color,focus.x);
-  color += flare(v,d)*(1.-.78*(focus.x+focus.y));
+  color = mix(earth(color,p,0,d),color,focus.y+focus.z);
+  color = mix(earth(color,p,1,d),color,focus.x+focus.z);
+  color = mix(moon(color,p),color,focus.x+focus.y);
+  color += flare(v,d)*(1.-.85*(focus.x+focus.y)-focus.z);
   if(blast>=0. && blast<8.)color+=explosion(v,d);
   // Shoulder compression retains structure in the sunlit cloud banks.
   vec3 shoulder = max(color-.74,vec3(0.));

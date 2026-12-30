@@ -2,7 +2,7 @@
 
 [Open the portfolio](https://zhenghaoweivsc.github.io/Portfolio/)
 
-Two independently rotating Earths approach each other over one calendar year. Drag either globe to spin it. Select the day Earth for Experience or the night Earth for Projects. Tab, the arrow keys, Enter and Escape also work. Each section remembers its reading position until the page is reloaded.
+Two independently rotating Earths approach each other over one calendar year. Drag either globe to spin it. Select the day Earth for Experience or the night Earth for Projects. Spin or open the Moon to see how the website works. Tab, the arrow keys, Enter and Escape also work. Each section remembers its reading position until the page is reloaded.
 
 ## Timeline
 
@@ -17,7 +17,7 @@ npm ci
 npm run dev
 ```
 
-Edit the app in `src/`. Its two original HTML sections and profile are in `src/portfolio/`. Tests compare these with the original [Boatfolio](https://github.com/ZhengHaoweiVSC/ZhengHaoweiVSC.github.io) content.
+Edit the app in `src/`. Its two original HTML sections, new Moon build log and profile are in `src/portfolio/`. Tests compare these with the original [Boatfolio](https://github.com/ZhengHaoweiVSC/ZhengHaoweiVSC.github.io) content.
 
 The local dev path `/tests/preview.html?time=-5&play` runs the collision from five seconds before impact. Omit `&play` for a fixed timestamp or add `&cpu` to check the software renderer. This test entry is excluded from Pages.
 
@@ -31,4 +31,4 @@ This builds the site, runs the tests and updates the generated root `index.html`
 
 ## Assets
 
-The Earth day, night and cloud maps by [Solar System Scope](https://www.solarsystemscope.com/textures/) are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were resized from 8K to 4096 × 2048, encoded as WebP and shaded at runtime. The background is an original generated starfield. The project photographs, screenshots and flight illustration come from the previous portfolio. Font, React and Phosphor licences are in [public/licenses](public/licenses).
+The Earth day, night, cloud and Moon maps by [Solar System Scope](https://www.solarsystemscope.com/textures/) are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The Earth maps were resized from 8K to 4096 × 2048 and the Moon from 2K to 1536 × 768. All four maps were encoded as WebP and shaded at runtime. The background is an original generated starfield. The project photographs, screenshots and flight illustration come from the previous portfolio. Font, React and Phosphor licences are in [public/licenses](public/licenses).

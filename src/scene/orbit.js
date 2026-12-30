@@ -33,6 +33,13 @@ export function layout(w, h, gap) {
   const dx = Math.cos(angle) * distance / 2, dy = Math.sin(angle) * distance / 2
   const cx = w / 2 + (a - b) * (tall ? .42 : .16), cy = h * .514 + (a - b) / 2
   const planets = [{ x: cx - dx, y: cy - dy, r: a }, { x: cx + dx, y: cy + dy, r: b }]
+  const radius = Math.max(22,Math.min(w * .073,h * (tall ? .041 : .058)))
+  const moon = {
+    x: w * (tall ? .944 : .916) - radius,
+    y: tall ? Math.max(68+radius,h*.155) : Math.max(64+radius,h*.245),
+    r: radius,
+  }
+  planets.push(moon)
   const sun = { x: cx + (a - b) / 2 * Math.cos(angle), y: cy + (a - b) / 2 * Math.sin(angle) }
   return { w, h, scale, tall, planets, sun, gap }
 }
@@ -46,13 +53,18 @@ export function inspect(view, index, progress) {
   const focus = planets[index]
   const free = w - Math.min(590, w * .51)
   const target = index ? w-free*.49 : free*.49
-  const zoom = 1 + (Math.min(h*.446, free*.46)/focus.r-1)*t
+  const portrait = index!==2 && h>=540
+  const radius = Math.min(h*(portrait ? .33 : .397),free*.445)
+  const zoom = 1 + (radius/focus.r-1)*t
   const offsetX = (target-focus.x)*t
-  const offsetY = (h/2-focus.y)*t
+  const offsetY = (h*(portrait ? .398 : .5)-focus.y)*t
   const project = p => ({
     x: focus.x + (p.x-focus.x)*zoom + offsetX,
     y: focus.y + (p.y-focus.y)*zoom + offsetY,
   })
-  return { ...view, scale:view.scale*zoom, sun:project(sun),
-    planets:planets.map(p=>({...project(p),r:p.r*zoom})), focus:t, index }
+  // When following the Moon, keep the distant Earths at their current
+  // scale while they fade instead of flying past them.
+  const lunar = index===2
+  return { ...view, scale:lunar ? view.scale : view.scale*zoom, sun:lunar ? sun : project(sun),
+    planets:planets.map((p,i)=>lunar && i!==2 ? p : {...project(p),r:p.r*zoom}), focus:t, index }
 }
