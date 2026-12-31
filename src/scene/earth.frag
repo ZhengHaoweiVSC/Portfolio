@@ -6,6 +6,7 @@ uniform float unit;
 uniform float blast;
 uniform float heat;
 uniform vec3 focus;
+uniform vec3 highlight;
 uniform sampler2D moonMap;
 uniform vec3 planets[3];
 uniform vec3 lights[3];
@@ -61,6 +62,8 @@ vec3 earth(vec3 background, vec2 p, int index, float dist) {
   float bright = pow(rimLight,1.7);
   float edge = abs(1.-r);
   vec3 air = skyBlue * (.22+.85*bright) + vec3(.35,.28,.16)*pow(bright,3.);
+  // Reinforce the existing limb and surface, preserving the terminator.
+  air *= 1. + .52*highlight[index];
   // Thin bright atmospheric limb and a much fainter outer scattering lobe.
   vec3 halo = air*(.43*exp(-edge*110.)+.19*exp(-edge*27.)+.065*exp(-edge*5.));
   vec3 color = background+halo;
@@ -99,6 +102,7 @@ vec3 earth(vec3 background, vec2 p, int index, float dist) {
     darkness += vec3(1.,.62,.253)*(pow(cities,.76)*2.4)*(1.-.64*cloud);
     darkness += vec3(.26,.32,.18)*pow(cities,2.);
     atmosphere += darkness*(1.-daylight);
+    atmosphere *= 1. + .12*highlight[index];
     atmosphere += air*grazing*(.84+.66*bright)+halo;
     float facing = max(0.,dot(inward,n.xy));
     float hot = pow(facing,8.)*(.38+1.65*heat);
@@ -140,6 +144,7 @@ vec3 moon(vec3 background, vec2 p) {
   float albedo = pow(rock,1.55)*1.22;
   vec3 color = albedo*(vec3(.064,.094,.15)+silver*pow(max(0.,lambert),.51));
   color += vec3(.08,.13,.23)*pow(1.-n.z,3.)*.42;
+  color *= 1. + .18*highlight.z;
   return mix(background,color,smoothstep(0.,1.35,(1.-r)*body.z));
 }
 

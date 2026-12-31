@@ -31,6 +31,12 @@ The earlier Figma frames are an interaction study. The browser is the reference 
 5. **Build log passed.** The Moon enlarges on the right, with the build log on the left. Mobile uses the full width. The log describes the shared UTC clock and credits the source maps.
 6. **New Year passed.** Rehearsed the last two seconds, collision, shock wave, debris and return through the local test entry. The countdown begins the next year at midnight UTC while the explosion plays. Tests cover leap days and the 2000, 2100 and 2400 century rules. The twelve-second scene is time-scaled. Slow fragments fall back, and the Moon remains in place for access.
 
+## Contact and motion
+
+Compared the email beneath the name and in the lower left at 1280 × 720 and 639 × 700. Keeping it with the name gives the visitor one place to look for identity and contact. At maximum separation, the upper Earth crowded the link on shorter screens. The link now moves to the lower left at 568 × 320 and 320 × 480, and stays under the name at 320 × 568, 375 × 667, 390 × 844, 639 × 700 and 844 × 390. The decision uses the widest orbit so the link stays in place throughout the year.
+
+In the 390 × 844 rehearsal the day count disappeared at 23h 59m 59s and returned at midnight UTC. The Moon remained centered under the hours within 0.01 CSS pixels. Checked the daylight and night Earth highlights, lunar hover, a software-rendered drag, opening and closing with the return button, keyboard focus restoration and Escape during the lunar panel entrance. The email link uses the supplied address. No email was sent.
+
 ### Review references
 
 - [Taste Skill](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) informed the removal of redundant numbered captions and the choice to let the globes dominate the frame.

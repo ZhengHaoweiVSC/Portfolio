@@ -39,8 +39,8 @@ function Countdown() {
     <div className="countdown" role="timer" title={new Date(end).toUTCString()}>
       <p className="eyebrow"><Circle size={7} weight="fill" aria-hidden="true"/>Time to impact</p>
       <div className="timer">
-        {clock.map((value,i) => (
-          <span key={i} data-unit={'dhms'[i]}>{value}<small>{'dhms'[i]}</small></span>
+        {Object.entries(clock).map(([unit,value]) => (
+          <span key={unit} data-unit={unit}>{value}<small>{unit}</small></span>
         ))}
       </div>
     </div>
@@ -69,7 +69,8 @@ function Inspection({ index, onClose, memory }) {
     }
   }, [memory,index])
   return (
-    <dialog className={index===0 ? "right" : "left"} ref={dialog} aria-label={sections[index].label} onCancel={onClose}
+    <dialog className={index===0 ? "right" : "left"} ref={dialog} aria-label={sections[index].label}
+      onCancel={event => { event.preventDefault(); onClose() }}
       onClick={event => { if (event.target === dialog.current) onClose() }}>
       {index !== 2 && identity}
       <div className="reader">
@@ -91,13 +92,28 @@ export function App() {
   const stage = useRef(null)
   const memory = useRef([])
   const [active, setActive] = useState(null)
+  const [closing, setClosing] = useState(false)
   useEffect(() => mountScene(stage.current), [])
+  useLayoutEffect(() => {
+    if (!closing) return
+    // Keep the modal and its focus trap until the fade ends. Reduced motion
+    // has no transitions, so focus returns immediately in that case.
+    const panel = stage.current.querySelector('dialog')
+    const fades = panel.getAnimations().map(animation => animation.finished)
+    Promise.allSettled(fades).then(() => {
+      setActive(null)
+      setClosing(false)
+    })
+  }, [closing])
   return (
-    <main ref={stage} data-inspect={active}>
+    <main ref={stage} data-inspect={closing ? null : active}>
       <canvas className="space" aria-hidden="true"/>
       <canvas className="debris" hidden aria-hidden="true"/>
       <header>
-        <h1>{profile.name}</h1>
+        <div>
+          <h1>{profile.name}</h1>
+          <a className="email" href={'mailto:' + profile.email}>{profile.email}</a>
+        </div>
         <Countdown/>
       </header>
       {sections.map(({ label },i) => (
@@ -111,7 +127,7 @@ export function App() {
         </button>
       ))}
       <p className="sr" id="keys">Use the arrow keys to rotate. Press Enter to inspect. Escape returns to orbit.</p>
-      {active!==null && <Inspection memory={memory} index={active} onClose={() => setActive(null)} />}
+      {active!==null && <Inspection memory={memory} index={active} onClose={() => setClosing(true)} />}
     </main>
   )
 }

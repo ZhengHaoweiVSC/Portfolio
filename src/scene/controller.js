@@ -1,4 +1,4 @@
-import { cycle, layout, inspect } from './orbit'
+import { cycle, layout, inspect, initialGap } from './orbit'
 import { orientation, spin, drift } from './spin'
 import { createRenderer, debris, loadMaps } from './render'
 
@@ -7,7 +7,12 @@ export function mountScene(stage) {
   const particles = stage.querySelector('.debris')
   const controls = [...stage.querySelectorAll('.globe')]
   const hours = stage.querySelector('.timer [data-unit="h"]')
+  const name = stage.querySelector('h1')
+  const email = stage.querySelector('.email')
   const prefersStill = matchMedia('(prefers-reduced-motion: reduce)')
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)')
+  const highlights = new Float32Array(controls.length)
+  let hovered = -1, focused = -1
   const rotations = [orientation(-1.83,.46,-.23),orientation(1.49,.5,.29,.08),orientation(.05,.10,-.13)]
   const velocities = rotations.map(()=>[0,0])
   const events = new AbortController()
@@ -42,16 +47,35 @@ export function mountScene(stage) {
     width = bounds.width
     height = bounds.height
     clock = { x:hour.left+hour.width/2-bounds.left, bottom:hour.bottom-bounds.top }
+    // Reserve space for the widest orbit. Contact stays in one spot all year.
+    const heading = name.getBoundingClientRect()
+    const link = email.getBoundingClientRect()
+    const earth = layout(width,height,initialGap,clock).planets[0]
+    const dx = Math.max(0,earth.x - (heading.left-bounds.left + link.width))
+    const dy = Math.max(0,earth.y - (heading.bottom-bounds.top + link.height))
+    email.classList.toggle('lower',Math.hypot(dx,dy) < earth.r + 14)
     position(cycle(Date.now(),prefersStill.matches))
     dirty = true
   }
   const observer = new ResizeObserver(measure)
   observer.observe(stage)
   observer.observe(hours)
+  observer.observe(email)
+  observer.observe(name)
   observer.observe(stage.querySelector('.countdown'))
   measure()
 
   controls.forEach((el,i)=>{
+    el.addEventListener('pointerenter', e=>{
+      if(e.pointerType!=='touch' && finePointer.matches) { hovered=i; dirty=true }
+    },{signal})
+    el.addEventListener('pointerleave', ()=>{
+      if(hovered===i) { hovered=-1; dirty=true }
+    },{signal})
+    el.addEventListener('focus', ()=>{
+      if(el.matches(':focus-visible')) { focused=i; dirty=true }
+    },{signal})
+    el.addEventListener('blur', ()=>{ focused=-1; dirty=true },{signal})
     el.addEventListener('pointerdown', e=>{
       if(!e.isPrimary || e.button!==0 || drag)return
       ignoreClick=false
@@ -106,6 +130,7 @@ export function mountScene(stage) {
     // No drawing behind an opaque, full-screen reading panel.
     if(document.hidden || (target && width<820)) {
       previous=nextCheck=0
+      highlights.fill(0)
       return
     }
     if(target) {
@@ -118,8 +143,11 @@ export function mountScene(stage) {
       nextCheck=timestamp + (orbit.blast>=0 || orbit.left<24 ? 0 : 1000)
     }
     const active=orbit.blast>=0 || orbit.left<24
+    const candidate=hovered>=0 ? hovered : focused
+    const highlight=target || drag || (orbit.blast>=0 && candidate!==2) ? -1 : candidate
+    const fading=highlights.some((strength,i)=>strength!==Number(i===highlight))
     const elapsed=timestamp-previous
-    const fps = target!==zoom || active || drag ? 60 : still ? 1 : 30
+    const fps = target!==zoom || active || drag || fading ? 60 : still ? 1 : 30
     if(!dirty && elapsed<1000/(software ? Math.min(18,fps) : fps)-.5)return
     const blastChanged=(lastBlast>=0 && lastBlast<10)!==(orbit.blast>=0 && orbit.blast<10)
     if(blastChanged || Math.abs(orbit.gap-size.gap)>.00001){
@@ -128,7 +156,12 @@ export function mountScene(stage) {
     lastBlast=orbit.blast
     const dt=previous ? Math.min(elapsed*.001,.25) : 0
     previous=timestamp
+    // Fade from the current level so changing targets never restarts a pulse.
+    const decay=still ? 0 : Math.exp(-dt*22)
     rotations.forEach((body,i)=>{
+      const goal=Number(i===highlight)
+      const delta=(highlights[i]-goal)*decay
+      highlights[i]=Math.abs(delta)<.015 ? goal : goal+delta
       if(still || drag?.i===i)return
       drift(body,velocities[i],i,dt)
     })
@@ -136,7 +169,7 @@ export function mountScene(stage) {
     zoom = still ? target : target + (zoom-target)*Math.exp(-dt*(target ? 12 : 17))
     if(Math.abs(zoom-target)<.002)zoom=target
     const shot = inspect(size,selected,zoom)
-    if (!still || dirty || active || zoom!==lastZoom || size.gap!==lastGap) renderer.draw(shot,rotations,orbit)
+    if (!still || dirty || active || fading || zoom!==lastZoom || size.gap!==lastGap) renderer.draw(shot,rotations,orbit,highlights)
     lastZoom=zoom
     lastGap=size.gap
     debris(particles,shot,orbit.blast)

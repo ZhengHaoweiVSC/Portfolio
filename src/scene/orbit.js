@@ -32,9 +32,14 @@ export function cycle(now, reduced = false) {
 }
 
 export function units(seconds) {
-  return [Math.floor(seconds / 86400), Math.floor(seconds / 3600) % 24,
-    Math.floor(seconds / 60) % 60, seconds % 60]
-    .map((n, i) => String(n).padStart(i === 0 ? 3 : 2, '0'))
+  const days = Math.floor(seconds / 86400)
+  const digits = n => String(n).padStart(2, '0')
+  return {
+    ...(days > 0 ? { d: String(days).padStart(3,'0') } : {}),
+    h: digits(Math.floor(seconds / 3600) % 24),
+    m: digits(Math.floor(seconds / 60) % 60),
+    s: digits(seconds % 60),
+  }
 }
 
 // Compute directions before the inspection camera moves. Positive depth is

@@ -22,8 +22,16 @@ test('the same UTC anniversary is used across reloads, years and leap days', () 
   assert.equal(cycle(anniversary(2026)+3600000).end,hit)
   assert.equal(cycle(anniversary(2026)+3600000).left,365*86400-3600)
   assert.equal(cycle(hit+12000).left,365*86400-12)
-  assert.deepEqual(units(86400*364+7*3600+3*60+2),['364','07','03','02'])
-  assert.deepEqual(units(cycle(hit-1).left),['000','00','00','01'])
+  assert.deepEqual(units(86400*364+7*3600+3*60+2),{d:'364',h:'07',m:'03',s:'02'})
+})
+
+test('the days field disappears in the final 24 hours and returns at impact',()=>{
+  const display = ms => units(cycle(hit + ms).left)
+  assert.deepEqual(display(-86400000),{d:'001',h:'00',m:'00',s:'00'})
+  assert.deepEqual(display(-86399000),{h:'23',m:'59',s:'59'})
+  assert.deepEqual(display(-1),{h:'00',m:'00',s:'01'})
+  assert.deepEqual(display(0),{d:'365',h:'00',m:'00',s:'00'})
+  assert.equal(units(cycle(Date.UTC(2028,0,1)).left).d,'366')
 })
 
 test('both Earths approach continuously, break up and return', () => {

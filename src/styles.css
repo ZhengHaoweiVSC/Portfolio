@@ -16,6 +16,7 @@
   font-family: Manrope, sans-serif;
   color-scheme:dark;
   --ease-out: cubic-bezier(.23,1,.32,1);
+  --ease-drawer: cubic-bezier(.32,.72,0,1);
   --mono: 'IBM Plex Mono', monospace;
   --amber: #ffb17b;
   --pad: clamp(24px,4.8vw,100px);
@@ -45,6 +46,27 @@ header {
 }
 header { top:max(env(safe-area-inset-top),4.7vh); align-items:flex-start }
 h1 { font-size:clamp(24px,2vw + 2px,36px); line-height:1.4; letter-spacing:-.035em; font-weight:650 }
+.email {
+  display:block;
+  position:relative;
+  width:fit-content;
+  font-size:clamp(13px,1.08vw,17px);
+  font-weight:500;
+  line-height:1.5;
+  color:var(--paper);
+  text-decoration:underline transparent;
+  text-underline-offset:.27em;
+  transition:color .14s, text-decoration-color .14s;
+  pointer-events:auto;
+  user-select:text;
+}
+.email:focus-visible { outline-offset:0 }
+@media (any-pointer:coarse) {
+  .email::before,.email::after { content:''; position:absolute; inset:auto 0 100%; height:13px }
+  .email::after { inset:100% 0 auto; height:12px }
+}
+.email.lower { position:fixed; left:max(env(safe-area-inset-left),var(--pad)); bottom:max(env(safe-area-inset-bottom),4vh) }
+.email:is(:focus-visible,:active) { color:white; text-decoration-color:var(--amber) }
 .eyebrow { display:flex; align-items:center; gap:10px; font:400 clamp(11px,.83vw,15px)/1.4 var(--mono); letter-spacing:.145em; text-transform:uppercase; color:var(--amber) }
 .countdown { display:grid; justify-items:end; gap:6px; pointer-events:auto }
 .countdown .eyebrow { font-size:clamp(10px,.76vw,14px); color:#d9e0eb }
@@ -56,7 +78,7 @@ h1 { font-size:clamp(24px,2vw + 2px,36px); line-height:1.4; letter-spacing:-.035
   cursor:grab;
   border-radius:50%;
   touch-action:none;
-  transition:opacity .35s;
+  transition:opacity .22s;
 }
 .globe:focus-visible { outline:1px solid #ffb17bbc; outline-offset:8px }
 .globe.spinning { cursor:grabbing }
@@ -141,17 +163,29 @@ dialog {
   color:inherit;
   user-select:text;
   --gutter:clamp(24px,4vw,54px);
+  --slide:clamp(-32px,-2.4vw,-16px);
+  --duration:.22s;
+  overflow:hidden;
+  opacity:0;
+  transition:opacity var(--duration) ease-out;
 }
-dialog[open] .reader { animation:arrive .32s cubic-bezier(.32,.72,0,1) }
-dialog.right .reader { margin-left:auto; --slide:12%; border-right:0; border-left:1px solid var(--edge) }
-main[data-inspect] :is(.globe, header) { opacity:0 }
-header { transition:opacity .28s }
-header, .globe { transition-delay:.1s }
-main[data-inspect] :is(header,.globe) { transition-delay:0s }
-
-dialog::backdrop { background:#02060c18 }
-@keyframes arrive { from { transform:translateX(var(--slide,-12%)); opacity:0 } }
-.reader { display:flex; flex-direction:column; height:100%; background:#060a11; width:100%; border-right:1px solid var(--edge) }
+header { transition:opacity .22s }
+header, .globe { transition-delay:.07s }
+main[data-inspect] :is(header,.globe) { opacity:0; transition-delay:0s; transition-duration:.14s }
+dialog::backdrop { background:transparent }
+.reader {
+  display:flex; flex-direction:column; height:100%; background:#060a11; width:100%; border-right:1px solid var(--edge);
+  transform:translateX(var(--slide));
+  transition:transform var(--duration) var(--ease-out);
+}
+dialog.right { --slide:clamp(16px,2.4vw,32px) }
+dialog.right .reader { margin-left:auto; border-right:0; border-left:1px solid var(--edge) }
+main[data-inspect] dialog[open] { --duration:.32s; opacity:1 }
+main[data-inspect] .reader { transform:none; transition-timing-function:var(--ease-drawer) }
+@starting-style {
+  main[data-inspect] dialog[open] { opacity:0 }
+  main[data-inspect] .reader { transform:translateX(var(--slide)) }
+}
 dialog > .identity { display:none }
 @media (min-width:820px) {
   .reader { width:min(590px,51vw) }
@@ -224,6 +258,7 @@ li::marker { color:var(--amber) }
 .globe-2:focus-visible .lunar-caption { opacity:1; pointer-events:auto }
 .unavailable .globe-2 .lunar-caption { opacity:1; pointer-events:auto }
 @media (hover:hover) and (pointer:fine) {
+  .email:hover { color:white; text-decoration-color:var(--amber) }
   .globe:hover .leader { background:var(--amber) }
   .globe:hover .leader svg { transform:translate(-50%,-50%) scale(1.22); color:var(--amber) }
   .globe:hover .section-name svg { transform:translate(2px,-2px); color:var(--amber) }

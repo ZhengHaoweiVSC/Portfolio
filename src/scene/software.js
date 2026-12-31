@@ -49,8 +49,9 @@ export function softwareRenderer(canvas,images) {
     return disks.get(edge)
   }
 
-  function globe({x:cx,y:cy,r},{matrix:m,wind},i,sun,time,[lx,ly,lz]) {
+  function globe({x:cx,y:cy,r},{matrix:m,wind},i,sun,time,[lx,ly,lz],highlight) {
     const {sphere,pixels,points}=disk(r)
+    const exposure=1+highlight*(i===2 ? .18 : .12)
     const {data} = pixels
     const sx=(cx-sun.x)/r, sy=(cy-sun.y)/r
     for(let at=0;at<points.length;at+=4){
@@ -63,7 +64,7 @@ export function softwareRenderer(canvas,images) {
       const k = (Math.floor(v)*W+(Math.floor(u)&(W-1)))*4
       const incidence = lx*x+ly*y+lz*z
       if (i===2) {
-        const value = moon[k]*(.08+Math.sqrt(clamp(incidence)))
+        const value = moon[k]*(.08+Math.sqrt(clamp(incidence)))*exposure
         data[j]=value
         data[j+1]=value
         data[j+2]=value+5
@@ -72,15 +73,15 @@ export function softwareRenderer(canvas,images) {
       }
       const c = cloud[(Math.floor(v)*W+(Math.floor(u+wind*W)&(W-1)))*4]/255
       const diffuse = clamp(incidence*1.58+.09)
-      const rim = (1-z)**3
+      const rim = (1-z)**3*(1+.52*highlight)
       const city = Math.max(0,night[k]-15)*(1-diffuse)*1.8
       const d = Math.sqrt((sx+x)**2+(sy+y)**2)
       const burn = time<0 || time>=8 ? 0 : clamp(time*1.1-d)
       const heat = (1-clamp(d))**3*155 + 250*burn
       for(let color=0;color<3;color++){
         const ground = day[k+color]*(.8+color*.13)
-        data[j+color] = (ground+(263-ground)*c)*Math.sqrt(diffuse)
-          +rim*(27+color*42)+city*(1-color*.37)+heat*(1-color*.42)+color*6
+        const surface = (ground+(263-ground)*c)*Math.sqrt(diffuse)+city*(1-color*.37)
+        data[j+color] = surface*exposure+rim*(27+color*42)+heat*(1-color*.42)+color*6
       }
       data[j+3]=255*(1-burn)
     }
@@ -90,13 +91,13 @@ export function softwareRenderer(canvas,images) {
   }
 
   return {
-    draw({w,h,scale,sun,planets,lights,index,focus=0},angles,{blast}){
+    draw({w,h,scale,sun,planets,lights,index,focus=0},angles,{blast},highlights){
       if(canvas.width!==w || canvas.height!==h){canvas.width=w;canvas.height=h}
       ctx.clearRect(0,0,w,h)
       const visibility = blast<0 ? 1 : blast<8 ? clamp(3-blast) : clamp((blast-8)/4)
       planets.forEach((planet,i)=>{
         ctx.globalAlpha=(i===2 ? 1 : visibility)*(index===i?1:1-focus)
-        if(ctx.globalAlpha)globe(planet,angles[i],i,sun,blast,lights[i])
+        if(ctx.globalAlpha)globe(planet,angles[i],i,sun,blast,lights[i],highlights[i])
       })
       ctx.globalAlpha=(1-focus)*(blast<0 ? 1 : clamp(8-blast)+clamp((blast-8)/4))
       const expansion = blast>=0 && blast<8 ? 1+blast*1.7 : 1

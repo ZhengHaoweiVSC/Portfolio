@@ -40,7 +40,7 @@ export function createRenderer(canvas, images) {
   }
   gl.useProgram(program)
   const location = name => gl.getUniformLocation(program, name)
-  const uniforms = Object.fromEntries(['resolution','unit','sun','planets','orientation','wind','lights','blast','heat','focus']
+  const uniforms = Object.fromEntries(['resolution','unit','sun','planets','orientation','wind','lights','blast','heat','focus','highlight']
     .map(name => [name, location(name)]))
   const textures = maps.map(([name], i) => {
     const texture = gl.createTexture()
@@ -54,7 +54,7 @@ export function createRenderer(canvas, images) {
     return texture
   })
   return {
-    draw({w,h,scale,planets,sun,lights,focus=0,index}, bodies, {blast,gap}) {
+    draw({w,h,scale,planets,sun,lights,focus=0,index}, bodies, {blast,gap}, highlights) {
       const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3800000/(w*h)))
       const width = Math.round(w*ratio), height = Math.round(h*ratio)
       if(canvas.width !== width || canvas.height !== height){
@@ -65,6 +65,7 @@ export function createRenderer(canvas, images) {
       }
       gl.uniform3fv(uniforms.planets,planets.flatMap(p=>[p.x*ratio,p.y*ratio,p.r*ratio]))
       gl.uniform3fv(uniforms.lights,lights.flat())
+      gl.uniform3fv(uniforms.highlight,highlights)
       gl.uniform2f(uniforms.sun,sun.x*ratio,sun.y*ratio)
       gl.uniform1f(uniforms.unit,scale*ratio)
       gl.uniformMatrix3fv(uniforms.orientation,false,bodies.flatMap(b=>b.matrix))
