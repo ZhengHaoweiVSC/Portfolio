@@ -97,10 +97,20 @@ h1 { font-size:clamp(22px,2vw,34px); line-height:1.4; letter-spacing:-.035em; fo
 .colliding .globe:focus-visible { opacity:1 }
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 .portrait .section-name { min-height:44px; padding-bottom:9px; font-size:clamp(16px,4.6vw,33px) }
-.portrait .globe-0 .callout { left:72.5%; right:auto; bottom:40%; justify-content:flex-end; }
+.portrait .globe-0 .callout {
+  left:72.5%; right:auto; bottom:40%; justify-content:flex-end;
+  transform:translateY(max(0px,calc(100% + 12px - var(--headroom))));
+}
 .portrait .globe-1 .callout { left:auto; right:72.5%; bottom:37%; justify-content:flex-end }
 .portrait .globe-0 .leader svg { left:0 }
 .portrait .globe-1 .leader svg { left:100% }
+@media (max-height:440px) {
+  .portrait .globe-0 .callout {
+    top:60%; bottom:auto;
+    transform:translateY(max(0px,calc(12px - var(--headroom))));
+  }
+  .portrait .globe-0 .leader { top:0; bottom:auto }
+}
 @media (max-width: 700px), (max-height: 500px) {
   :root { --pad:5vw }
   header { top:max(env(safe-area-inset-top),4vh) }
@@ -206,9 +216,10 @@ li::marker { color:var(--amber) }
 #experience .role em { font-weight:400 }
 .globe-2::before { content:""; position:absolute; inset:-7px; border-radius:50% }
 .globe-2 .lunar-caption {
-  position:absolute; display:flex; align-items:center; white-space:nowrap; gap:.45em; left:100%; padding:12px 0 12px 14px; top:50%;
+  position:absolute; display:flex; align-items:center; white-space:nowrap; gap:.45em; right:100%; padding:12px 14px 12px 0; top:50%;
   transform:translateY(-50%); font-size:clamp(13px,1.15vw,19px); font-weight:550;
   transition:opacity .2s; opacity:0; color:#e9eff9; cursor:pointer; pointer-events:none;
+  text-shadow:0 1px 4px #020509, 0 0 10px #020509;
 }
 .globe-2:focus-visible .lunar-caption { opacity:1; pointer-events:auto }
 .unavailable .globe-2 .lunar-caption { opacity:1; pointer-events:auto }
@@ -218,9 +229,6 @@ li::marker { color:var(--amber) }
   .globe:hover .section-name svg { transform:translate(2px,-2px); color:var(--amber) }
   .globe-2:hover:not(.spinning) .lunar-caption { opacity:1; pointer-events:auto }
 }
-.portrait .lunar-caption { left:50%; top:100%; transform:translateX(-50%); padding:7px 0 0; font-size:13px }
-@media (max-width:440px) { .portrait .lunar-caption { left:50%; transform:translateX(-40%) } }
-@media (max-height:650px) { .portrait .lunar-caption { top:50%; left:100%; transform:translateY(-50%); padding:5px 9px; background:#060a11 } }
 
 @media (max-width:500px) {
   .scroll { padding-top:26px }

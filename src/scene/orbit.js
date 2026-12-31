@@ -46,7 +46,7 @@ function sunlight(body, sun, depth) {
 }
 
 // The same CSS pixel coordinates drive the renderers and native hit regions.
-export function layout(w, h, gap) {
+export function layout(w, h, gap, clock) {
   const tall = w / h < 1.03
   const scale = tall ? Math.min(w * 1.06, h * .62) : Math.min(h * .90, w * .534)
   const angle = tall ? 1.14 : .525
@@ -55,14 +55,12 @@ export function layout(w, h, gap) {
   const dx = Math.cos(angle) * distance / 2, dy = Math.sin(angle) * distance / 2
   const cx = w / 2 + (a - b) * (tall ? .42 : .16), cy = h * .514 + (a - b) / 2
   const planets = [{ x: cx - dx, y: cy - dy, r: a }, { x: cx + dx, y: cy + dy, r: b }]
-  // Anchor the Moon below the opening position of Experience. It stays
-  // within reach, clear of the closing Earths, even when the year resets.
-  const radius = Math.max(24,Math.min(w * .074,a * .30))
-  const start = (a+b)*initialDistance/2
-  const inset = tall ? Math.max(0, (536-h)*.16) : 0
+  // Align to the rendered hours, including when the clock font or safe area changes.
+  // The Moon stays still while the Earths approach or reset.
+  const radius = Math.max(24,Math.min(w * .074,a * .30,clock.x-w*.5,w-clock.x-16))
   const moon = {
-    x: Math.max(radius+14, cx - Math.cos(angle)*start - a*(tall ? .72 : .8) - 1.32*inset),
-    y: cy + a*(tall ? .22 : .94) - inset,
+    x: clock.x,
+    y: clock.bottom + Math.max(14,Math.min(44,h*.033)) + radius,
     r: radius,
   }
   planets.push(moon)
@@ -79,7 +77,7 @@ export function inspect(view, index, progress) {
   const t = progress
   const focus = planets[index]
   const free = w - Math.min(590, w * .51)
-  const target = index===1 ? w-free*.49 : free*.49
+  const target = index===0 ? free*.49 : w-free*.49
   const portrait = index!==2 && h>=540
   const radius = Math.min(h*(portrait ? .33 : .397),free*.445)
   const zoom = 1 + (radius/focus.r-1)*t

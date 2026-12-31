@@ -6,6 +6,17 @@ import { anniversary, cycle, inspect, layout, units, initialGap, separation } fr
 
 const hit = Date.UTC(2027,0,1)
 
+// Representative clock bounds for layout tests. In the browser the controller
+// measures the real hours field after font loading and on viewport changes.
+function hourBounds(w,h) {
+  if(w<=700 || h<=500) {
+    const font=Math.min(18,Math.max(14,.0355*w))
+    return { x:w*.95-4.65*font, bottom:h*.04+18+1.2*font }
+  }
+  const font=Math.min(36,Math.max(21,.0177*w))
+  return { x:w-Math.min(100,w*.048)-4.95*font, bottom:h*.047+20+1.2*font }
+}
+
 test('the same UTC anniversary is used across reloads, years and leap days', () => {
   assert.equal(anniversary(2027),hit)
   assert.equal(cycle(anniversary(2026)+3600000).end,hit)
@@ -33,7 +44,7 @@ test('both Earths approach continuously, break up and return', () => {
 test('viewport changes preserve tangency, hit regions and the inspection side', () => {
   for(const [w,h] of [[320,568],[390,844],[639,700],[768,1024],[932,430],[1024,768],[1280,720],[1440,900],[2560,1080]]){
     for(const gap of [0,initialGap/2,initialGap]){
-      const scene=layout(w,h,gap)
+      const scene=layout(w,h,gap,hourBounds(w,h))
       const [a,b]=scene.planets
       assert.ok(Math.abs(Math.hypot(b.x-a.x,b.y-a.y)-(a.r+b.r)*(1+gap))<1e-6)
       for(const p of scene.planets) {
@@ -44,7 +55,7 @@ test('viewport changes preserve tangency, hit regions and the inspection side', 
       for (const p of [a,b]) assert.ok(Math.hypot(moon.x-p.x,moon.y-p.y)>p.r+moon.r)
       if(w>=820)for(const i of [0,1,2]){
         const p=inspect(scene,i,1).planets[i]
-        assert.ok(i===1?p.x>w*.5:p.x<w*.5)
+        assert.ok(i===0?p.x<w*.5:p.x>w*.5)
       }
     }
   }
@@ -80,7 +91,7 @@ test('radial approach accelerates with inverse-square separation before the fina
 test('all lit sides face the same source at every stage and stay fixed during inspection',()=>{
   for(const [w,h] of [[320,568],[390,844],[768,1024],[1280,800],[1920,1080]]){
     for(let sample=0;sample<=20;sample++){
-      const view=layout(w,h,initialGap*sample/20)
+      const view=layout(w,h,initialGap*sample/20,hourBounds(w,h))
       view.planets.forEach((p,i)=>{
         const [lx,ly,lz]=view.lights[i]
         const dx=view.sun.x-p.x,dy=view.sun.y-p.y
@@ -92,17 +103,28 @@ test('all lit sides face the same source at every stage and stay fixed during in
   }
 })
 
-test('Moon is below and left of Experience with a clear hit area even at contact',()=>{
+test('Moon stays centered below the rendered hours and clear of both Earths',()=>{
   for(let w=320;w<=1700;w+=25)for(let h=320;h<=1200;h+=20){
+    const clock=hourBounds(w,h)
+    const start=layout(w,h,initialGap,clock).planets[2]
     for (const gap of [0,initialGap/2,initialGap]){
-      const {planets:[a,b,m],tall}=layout(w,h,gap)
+      const {planets:[a,b,m]}=layout(w,h,gap,clock)
       const info=JSON.stringify({w,h,gap,a,b,m})
-      assert.ok(m.r>=24 && m.x+m.r<w && m.x-m.r>=13 && m.y+m.r<h,info)
-      assert.ok(m.x<a.x && m.y>a.y,info)
+      assert.deepEqual(m,start)
+      assert.equal(m.x,clock.x)
+      assert.ok(m.r>=24 && m.x+m.r<=w-14 && m.x-m.r>w/2,info)
+      assert.ok(m.y-m.r>=clock.bottom+13 && m.y+m.r<h/2,info)
       for(const p of [a,b])assert.ok(Math.hypot(p.x-m.x,p.y-m.y)>p.r+m.r+8,info)
-      if(tall)assert.ok(m.y+m.r+7 < b.y+.26*b.r-44,info)
     }
   }
+})
+
+test('clock alignment accounts for font and safe-area shifts at the same viewport size',()=>{
+  const first=layout(639,700,initialGap,{x:523.46,bottom:67.59}).planets[2]
+  const moved=layout(639,700,initialGap,{x:503.46,bottom:77.59}).planets[2]
+  assert.equal(first.x,523.46)
+  assert.equal(moved.x,503.46)
+  assert.equal(moved.y-first.y,10)
 })
 
 function equalMatrix(a,b) {

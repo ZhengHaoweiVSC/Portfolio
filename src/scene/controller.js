@@ -6,6 +6,7 @@ export function mountScene(stage) {
   let canvas = stage.querySelector('.space')
   const particles = stage.querySelector('.debris')
   const controls = [...stage.querySelectorAll('.globe')]
+  const hours = stage.querySelector('.timer [data-unit="h"]')
   const prefersStill = matchMedia('(prefers-reduced-motion: reduce)')
   const rotations = [orientation(-1.83,.46,-.23),orientation(1.49,.5,.29,.08),orientation(.05,.10,-.13)]
   const velocities = rotations.map(()=>[0,0])
@@ -14,12 +15,15 @@ export function mountScene(stage) {
   let renderer, frame, drag, ignoreClick, size, software=false
   let previous = 0
   let dirty = true
-  let width, height
+  let width, height, clock
 
   function position(orbit) {
-    size = layout(width,height,orbit.gap)
+    size = layout(width,height,orbit.gap,clock)
     stage.classList.toggle('colliding', orbit.blast>=0 && orbit.blast<10)
     stage.classList.toggle('portrait', size.tall)
+    const [experience,,moon] = size.planets
+    // The portrait leader normally meets Experience at 60% of its diameter.
+    controls[0].style.setProperty('--headroom', experience.y + .2*experience.r - moon.y - moon.r + 'px')
     controls.forEach((el,i)=>{
       const {x,y,r} = size.planets[i]
       // Pin the text to the safe margins while its line follows the globe.
@@ -33,13 +37,18 @@ export function mountScene(stage) {
     })
   }
   function measure() {
-    width = stage.clientWidth
-    height = stage.clientHeight
+    const bounds = stage.getBoundingClientRect()
+    const hour = hours.getBoundingClientRect()
+    width = bounds.width
+    height = bounds.height
+    clock = { x:hour.left+hour.width/2-bounds.left, bottom:hour.bottom-bounds.top }
     position(cycle(Date.now(),prefersStill.matches))
     dirty = true
   }
   const observer = new ResizeObserver(measure)
   observer.observe(stage)
+  observer.observe(hours)
+  observer.observe(stage.querySelector('.countdown'))
   measure()
 
   controls.forEach((el,i)=>{

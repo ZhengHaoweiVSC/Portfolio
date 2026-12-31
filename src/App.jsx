@@ -40,7 +40,7 @@ function Countdown() {
       <p className="eyebrow"><Circle size={7} weight="fill" aria-hidden="true"/>Time to impact</p>
       <div className="timer">
         {clock.map((value,i) => (
-          <span key={i}>{value}<small>{'dhms'[i]}</small></span>
+          <span key={i} data-unit={'dhms'[i]}>{value}<small>{'dhms'[i]}</small></span>
         ))}
       </div>
     </div>
@@ -69,7 +69,7 @@ function Inspection({ index, onClose, memory }) {
     }
   }, [memory,index])
   return (
-    <dialog className={index===1 ? "left" : "right"} ref={dialog} aria-label={sections[index].label} onCancel={onClose}
+    <dialog className={index===0 ? "right" : "left"} ref={dialog} aria-label={sections[index].label} onCancel={onClose}
       onClick={event => { if (event.target === dialog.current) onClose() }}>
       {index !== 2 && identity}
       <div className="reader">
