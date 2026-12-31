@@ -44,7 +44,7 @@ header {
   pointer-events:none;
 }
 header { top:max(env(safe-area-inset-top),4.7vh); align-items:flex-start }
-h1 { font-size:clamp(22px,2vw,34px); line-height:1.4; letter-spacing:-.035em; font-weight:650 }
+h1 { font-size:clamp(24px,2vw + 2px,36px); line-height:1.4; letter-spacing:-.035em; font-weight:650 }
 .eyebrow { display:flex; align-items:center; gap:10px; font:400 clamp(11px,.83vw,15px)/1.4 var(--mono); letter-spacing:.145em; text-transform:uppercase; color:var(--amber) }
 .countdown { display:grid; justify-items:end; gap:6px; pointer-events:auto }
 .countdown .eyebrow { font-size:clamp(10px,.76vw,14px); color:#d9e0eb }
@@ -114,7 +114,7 @@ h1 { font-size:clamp(22px,2vw,34px); line-height:1.4; letter-spacing:-.035em; fo
 @media (max-width: 700px), (max-height: 500px) {
   :root { --pad:5vw }
   header { top:max(env(safe-area-inset-top),4vh) }
-  h1 { font-size:clamp(15px,4.2vw,21px) }
+  h1 { font-size:clamp(17px,4.2vw + 2px,23px) }
   .countdown { gap:4px }
   .timer { font-size:clamp(14px,3.55vw,18px); gap:.35em }
   .eyebrow, .countdown .eyebrow { font-size:10px; letter-spacing:.12em; gap:7px }
@@ -123,7 +123,7 @@ h1 { font-size:clamp(22px,2vw,34px); line-height:1.4; letter-spacing:-.035em; fo
 }
 @media (max-height:500px) and (orientation:landscape) {
   .section-name { min-height:44px; padding-bottom:9px; font-size:clamp(15px,2.6vw,21px) }
-  h1 { font-size:17px }
+  h1 { font-size:19px }
 }
 
 /* Inspection */

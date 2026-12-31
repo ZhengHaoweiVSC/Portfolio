@@ -10,7 +10,7 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 ## Portfolio design decisions
 
-Keep the name as plain type, without a planet logo, badge or adjacent icon. Preserve the author's own words, the project links and the coffee website setup instructions. Use the two Earths for Experience and Projects. Center the rotating Moon just below the hours field of the upper-right countdown. The Moon opens the build log. Show awards as text without decorative stars.
+Keep the name as plain type, without a planet logo, badge or adjacent icon. At a 639 × 700 viewport the header name should be 23px. Preserve the author's own words, the project links and the coffee website setup instructions. Use the two Earths for Experience and Projects. Center the rotating Moon just below the hours field of the upper-right countdown. The Moon opens the build log. Show awards as text without decorative stars.
 
 Leave the scene free of visible gesture instructions. Use the Earth labels, pointer shape, focus and hover feedback for discovery. Keep the larger initial separation so the year-long approach is visible.
 
