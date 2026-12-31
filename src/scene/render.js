@@ -1,5 +1,6 @@
 import { initialGap } from './orbit'
 import fragment from './earth.frag?raw'
+import { ejecta, travel } from './fragments'
 
 const vertex = `#version 300 es
 void main() {
@@ -39,7 +40,7 @@ export function createRenderer(canvas, images) {
   }
   gl.useProgram(program)
   const location = name => gl.getUniformLocation(program, name)
-  const uniforms = Object.fromEntries(['resolution','unit','sun','planets','angles','blast','heat','focus']
+  const uniforms = Object.fromEntries(['resolution','unit','sun','planets','orientation','wind','lights','blast','heat','focus']
     .map(name => [name, location(name)]))
   const textures = maps.map(([name], i) => {
     const texture = gl.createTexture()
@@ -53,7 +54,7 @@ export function createRenderer(canvas, images) {
     return texture
   })
   return {
-    draw({w,h,scale,planets,sun,focus=0,index}, angles, {blast,gap}) {
+    draw({w,h,scale,planets,sun,lights,focus=0,index}, bodies, {blast,gap}) {
       const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(3800000/(w*h)))
       const width = Math.round(w*ratio), height = Math.round(h*ratio)
       if(canvas.width !== width || canvas.height !== height){
@@ -63,9 +64,11 @@ export function createRenderer(canvas, images) {
         gl.uniform2f(uniforms.resolution,width,height)
       }
       gl.uniform3fv(uniforms.planets,planets.flatMap(p=>[p.x*ratio,p.y*ratio,p.r*ratio]))
+      gl.uniform3fv(uniforms.lights,lights.flat())
       gl.uniform2f(uniforms.sun,sun.x*ratio,sun.y*ratio)
       gl.uniform1f(uniforms.unit,scale*ratio)
-      gl.uniform3fv(uniforms.angles,angles.flat())
+      gl.uniformMatrix3fv(uniforms.orientation,false,bodies.flatMap(b=>b.matrix))
+      gl.uniform2f(uniforms.wind,bodies[0].wind,bodies[1].wind)
       gl.uniform3f(uniforms.focus,index===0?focus:0,index===1?focus:0,index===2?focus:0)
       gl.uniform1f(uniforms.blast,blast)
       gl.uniform1f(uniforms.heat,1-gap/initialGap)
@@ -89,24 +92,21 @@ export function debris(canvas, {w,h,scale,sun}, time) {
   const ctx=canvas.getContext('2d')
   if(canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h }
   ctx.clearRect(0,0,w,h)
-  let seed=901
-  const rand=()=> (seed=seed*16807%2147483647)/2147483647
-  for(let i=0;i<2400;i++){
-    const angle=rand()*Math.PI*2
-    const z=rand()*2-1
-    const age=time-rand()*2.2
-    const distance=(.07+rand()*.27)*age
-    const depth=1/Math.max(.1,1-z*distance*.58)
-    const size=(.0006+Math.pow(rand(),10)*.005)*scale*depth
-    const rotation=angle+rand()*age*3
-    const hot=rand()
-    if(age<0)continue
-    const radius=distance*depth*scale*Math.sqrt(1-z*z)
-    const x=sun.x+radius*Math.cos(angle), y=sun.y+radius*Math.sin(angle)
+  for (const part of ejecta()) {
+    const age=time-part.start
+    if(age<=0)continue
+    const distance=travel(part.speed,age)
+    if(!distance)continue
+    const depth=1/Math.max(.1,1-part.z*distance*.58)
+    const size=part.size*scale*depth
+    const radius=distance*depth*scale
+    const x=sun.x+radius*part.x, y=sun.y+radius*part.y
     if(x<0 || x>w || y<0 || y>h)continue
+    const rotation=part.angle+part.spin*age
+    const c=Math.cos(rotation), s=Math.sin(rotation)
     ctx.globalAlpha=Math.min(1,(8-time)*.6,age*2,radius/(scale*.28))
-    ctx.fillStyle=hot>.74?'#ffde95':hot>.36?'#ff812f':'#54241a'
-    ctx.setTransform(Math.cos(rotation),Math.sin(rotation),-Math.sin(rotation),Math.cos(rotation),x,y)
+    ctx.fillStyle=part.hot>.74?'#ffde95':part.hot>.36?'#ff812f':'#54241a'
+    ctx.setTransform(c,s,-s,c,x,y)
     ctx.beginPath()
     ctx.moveTo(-size,0)
     ctx.lineTo(-size*.67,-size*.41)

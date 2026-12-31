@@ -10,6 +10,8 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 ## Portfolio design decisions
 
-Keep the name as plain type, without a planet logo, badge or adjacent icon. Keep the imported profile, projects and experience wording verbatim, including punctuation and grammar. Use the two Earths for Experience and Projects. The small rotating Moon near the upper-right opens the build log. Show awards as text without decorative stars.
+Keep the name as plain type, without a planet logo, badge or adjacent icon. Preserve the author's own words, the project links and the coffee website setup instructions. Use the two Earths for Experience and Projects. Place the rotating Moon below and slightly left of the Experience Earth, where it opens the build log. Show awards as text without decorative stars.
 
 Leave the scene free of visible gesture instructions. Use the Earth labels, pointer shape, focus and hover feedback for discovery. Keep the larger initial separation so the year-long approach is visible.
+
+Both Earths share an idle rotation rate. Allow continuous rotation across the poles, including on the Moon. Light every body from the central Sun. Trigger the collision at midnight UTC on 1 January, using the actual length of the calendar year. Restore the far positions after the explosion.

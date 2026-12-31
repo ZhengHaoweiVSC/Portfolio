@@ -10,7 +10,7 @@
   const opts = new URLSearchParams(location.search)
   const at = Number(opts.get('time') ?? -4)
   const start = performance.now()
-  Date.now = () => Date.UTC(2027,11,30,20) + at*1000 + (opts.has('play') ? performance.now()-start : 0)
+  Date.now = () => Date.UTC(2027,0,1) + at*1000 + (opts.has('play') ? performance.now()-start : 0)
   if (opts.has('cpu')) {
     const original = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function(kind,...options) {

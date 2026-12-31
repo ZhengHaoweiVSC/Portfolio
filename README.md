@@ -6,7 +6,9 @@ Two independently rotating Earths approach each other over one calendar year. Dr
 
 ## Timeline
 
-The shared clock uses 30 December at 20:00 UTC each year. The first planned collision is 30 December 2027. Visitors who arrive after the twelve-second impact sequence see the next approach. Reduced motion disables the idle rotation, release momentum, camera move and impact animation. The timeline uses the device clock, so an inaccurate clock will shift the event for that visitor.
+The countdown rolls over at 00:00 UTC on 1 January each year. Every visitor targets the same instant. The next year has 365 or 366 days, including Gregorian century exceptions. The timeline uses the device clock, so an inaccurate clock will shift the event for that visitor. The Earths return to their far positions during the last four seconds of the twelve-second explosion. Reduced motion skips the explosion, automatic spin, momentum and camera move.
+
+The scene uses a time-scaled radial free fall with an accelerated last 22 seconds. Debris follows a softened central gravity model. The Moon stays within reach under Experience. This is a cinematic scene with exaggerated distances and speeds. Each Earth turns once every eight minutes under its own idle rotation. Dragging rotates the texture in three dimensions without moving the source of light.
 
 ## Development
 

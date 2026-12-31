@@ -1,12 +1,13 @@
 import { cycle, layout, inspect } from './orbit'
+import { orientation, spin, drift } from './spin'
 import { createRenderer, debris, loadMaps } from './render'
 
 export function mountScene(stage) {
-  const canvas = stage.querySelector('.space')
+  let canvas = stage.querySelector('.space')
   const particles = stage.querySelector('.debris')
   const controls = [...stage.querySelectorAll('.globe')]
   const prefersStill = matchMedia('(prefers-reduced-motion: reduce)')
-  const rotations = [[-1.83,.46,0],[1.49,.5,.08],[.05,.10,0]]
+  const rotations = [orientation(-1.83,.46,-.23),orientation(1.49,.5,.29,.08),orientation(.05,.10,-.13)]
   const velocities = rotations.map(()=>[0,0])
   const events = new AbortController()
   const { signal } = events
@@ -41,12 +42,6 @@ export function mountScene(stage) {
   observer.observe(stage)
   measure()
 
-  function spin(i, dx, dy) {
-    rotations[i][0] -= dx
-    const limit = i === 2 ? .68 : 1.4
-    rotations[i][1] = Math.max(-limit,Math.min(limit,rotations[i][1]+dy))
-  }
-
   controls.forEach((el,i)=>{
     el.addEventListener('pointerdown', e=>{
       if(!e.isPrimary || e.button!==0 || drag)return
@@ -62,20 +57,16 @@ export function mountScene(stage) {
       const {r}=size.planets[i]
       dx/=r
       dy/=r
-      // Keep the dragged point moving under the pointer even on a tilted axis.
-      const tilt = [-.23,.29,-.13][i]
-      const u = dx*Math.cos(tilt)-dy*Math.sin(tilt)
-      const v = dy*Math.cos(tilt)+dx*Math.sin(tilt)
-      spin(i,u,v)
+      spin(rotations[i],dx,dy)
       dirty=true
       const dt=Math.max(12,e.timeStamp-drag.t)
-      velocities[i]=[u,v].map((value,k)=>.48*velocities[i][k]+.52*Math.max(-5,Math.min(5,value*1000/dt)))
+      velocities[i]=[dx,dy].map((value,k)=>.48*velocities[i][k]+.52*Math.max(-5,Math.min(5,value*1000/dt)))
       el.classList.add('spinning')
       Object.assign(drag,{x:e.clientX,y:e.clientY,t:e.timeStamp,moved:true})
     },{signal})
     const finish=e=>{
       if(drag?.id!==e.pointerId)return
-      if(e.timeStamp-drag.t>100 || prefersStill.matches)velocities[i]=[0,0]
+      if(e.type!=='pointerup' || e.timeStamp-drag.t>100 || prefersStill.matches)velocities[i]=[0,0]
       ignoreClick=drag.moved
       drag=null
       el.classList.remove('spinning')
@@ -87,48 +78,76 @@ export function mountScene(stage) {
     },{signal})
     el.addEventListener('keydown',e=>{
       const direction={ArrowLeft:[-.18,0],ArrowRight:[.18,0],ArrowUp:[0,-.18],ArrowDown:[0,.18]}[e.key]
-      if(direction){e.preventDefault();spin(i,...direction);dirty=true}
+      if(direction){e.preventDefault();velocities[i].fill(0);spin(rotations[i],...direction);dirty=true}
     },{signal})
   })
 
-  let lastBlast=-1, zoom=0, selected=0
+  let lastBlast=-1, zoom=0, selected=0, nextCheck=0, orbit
+  function wake() {
+    dirty=true
+    previous=nextCheck=0
+    velocities.forEach(v=>v.fill(0))
+  }
+  prefersStill.addEventListener('change',wake,{signal})
+  document.addEventListener('visibilitychange',wake,{signal})
   function animate(timestamp) {
     frame=requestAnimationFrame(animate)
     const still=prefersStill.matches
-    const orbit=cycle(Date.now(),still)
+    const target = stage.dataset.inspect === undefined ? 0 : 1
+    // No drawing behind an opaque, full-screen reading panel.
+    if(document.hidden || (target && width<820)) {
+      previous=nextCheck=0
+      return
+    }
+    if(target) {
+      const index=Number(stage.dataset.inspect)
+      if(index!==selected) zoom=0
+      selected=index
+    }
+    if (timestamp >= nextCheck) {
+      orbit=cycle(Date.now(),still)
+      nextCheck=timestamp + (orbit.blast>=0 || orbit.left<24 ? 0 : 1000)
+    }
     const active=orbit.blast>=0 || orbit.left<24
     const elapsed=timestamp-previous
-    const target = stage.dataset.inspect === undefined ? 0 : 1
-    if(target)selected=Number(stage.dataset.inspect)
     const fps = target!==zoom || active || drag ? 60 : still ? 1 : 30
     if(!dirty && elapsed<1000/(software ? Math.min(18,fps) : fps)-.5)return
-    if(active || lastBlast!==orbit.blast || Math.abs(orbit.gap-size.gap)>.00001){
+    const blastChanged=(lastBlast>=0 && lastBlast<10)!==(orbit.blast>=0 && orbit.blast<10)
+    if(blastChanged || Math.abs(orbit.gap-size.gap)>.00001){
       position(orbit)
     }
     lastBlast=orbit.blast
-    const dt=Math.min(elapsed*.001,.08)
+    const dt=previous ? Math.min(elapsed*.001,.25) : 0
     previous=timestamp
-    rotations.forEach((angles,i)=>{
+    rotations.forEach((body,i)=>{
       if(still || drag?.i===i)return
-      const velocity=velocities[i]
-      spin(i,velocity[0]*dt,velocity[1]*dt)
-      velocity[0]*=Math.exp(-dt*3.1)
-      velocity[1]*=Math.exp(-dt*4)
-      angles[0]+=[.012,-.009,.018][i]*dt
-      angles[2]+=.00038*dt
+      drift(body,velocities[i],i,dt)
     })
-    const change = dt / .54
-    zoom = still ? target : zoom+Math.max(-change,Math.min(change,target-zoom))
+    // Reverse from the current camera position if the visitor closes early.
+    zoom = still ? target : target + (zoom-target)*Math.exp(-dt*(target ? 12 : 17))
+    if(Math.abs(zoom-target)<.002)zoom=target
     const shot = inspect(size,selected,zoom)
-    renderer.draw(shot,rotations,orbit)
+    if (!still || dirty || active || zoom!==lastZoom || size.gap!==lastGap) renderer.draw(shot,rotations,orbit)
+    lastZoom=zoom
+    lastGap=size.gap
     debris(particles,shot,orbit.blast)
     dirty=false
   }
+  let lastZoom=-1, lastGap=-1
   async function start() {
     try {
       const images=await loadMaps()
       if(signal.aborted)return
-      renderer=createRenderer(canvas,images)
+      try {
+        renderer=createRenderer(canvas,images)
+      } catch(error) {
+        // A canvas with an existing WebGL context cannot acquire a 2D one.
+        console.warn('WebGL initialization failed. Using the 2D renderer.',error)
+        const replacement=canvas.cloneNode(false)
+        canvas.replaceWith(replacement)
+        canvas=replacement
+        renderer=null
+      }
       if(!renderer){
         const { softwareRenderer }=await import('./software')
         if(signal.aborted)return
@@ -136,6 +155,7 @@ export function mountScene(stage) {
         renderer=softwareRenderer(canvas,images)
       }
       stage.classList.add('ready')
+      wake()
       frame=requestAnimationFrame(animate)
     }catch(error){
       if(!signal.aborted){

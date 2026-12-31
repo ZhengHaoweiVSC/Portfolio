@@ -8,7 +8,9 @@ uniform float heat;
 uniform vec3 focus;
 uniform sampler2D moonMap;
 uniform vec3 planets[3];
-uniform vec3 angles[3];
+uniform vec3 lights[3];
+uniform mat3 orientation[3];
+uniform vec2 wind;
 uniform sampler2D surfaceMap;
 uniform sampler2D nightMap;
 uniform sampler2D cloudMap;
@@ -18,11 +20,6 @@ out vec4 pixel;
 const float PI = 3.14159265;
 const vec3 fire = vec3(1.0,.395,.105);
 const vec3 skyBlue = vec3(.19,.54,1.0);
-
-mat2 turn(float a) {
-  float c = cos(a), s = sin(a);
-  return mat2(c,s,-s,c);
-}
 
 float hash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx)*.1031);
@@ -58,9 +55,8 @@ vec3 earth(vec3 background, vec2 p, int index, float dist) {
   vec2 pos = (p-sphere.xy)/sphere.z;
   float r = length(pos);
   if (r>1.85) return background;
-  vec2 inward = normalize(sun-sphere.xy);
-  bool day = index==0;
-  vec3 light = normalize(day ? vec3(.57,-.82,.24) : vec3(-.54,-.84,-.41));
+  vec3 light = lights[index];
+  vec2 inward = normalize(light.xy);
   float rimLight = max(0.,dot(pos/max(.0001,r),light.xy));
   float bright = pow(rimLight,1.7);
   float edge = abs(1.-r);
@@ -70,21 +66,20 @@ vec3 earth(vec3 background, vec2 p, int index, float dist) {
   vec3 color = background+halo;
   if(r<1.) {
     vec3 n = vec3(pos,sqrt(1.-r*r));
-    vec3 local = n;
-    vec3 angle = angles[index];
-    local.xy = turn(index==0 ? -.23 : .29)*local.xy;
-    local.yz = turn(angle.y)*local.yz;
+    vec3 local = orientation[index]*n;
     float latitude = asin(clamp(local.y,-1.,1.));
-    float longitude = atan(local.x,local.z)+angle.x;
+    float longitude = atan(local.x,local.z);
     vec2 uv = vec2(longitude*.5,latitude)/PI + .5;
-    vec2 weather = uv + vec2(angle.z,0.);
+    vec2 weather = uv + vec2(wind[index],0.);
     // Explicit gradients keep the antimeridian sharp during rotation.
     vec2 gu = dFdx(uv), gv = dFdy(uv);
     gu.x -= round(gu.x); gv.x -= round(gv.x);
     vec3 albedo = textureGrad(surfaceMap,uv,gu,gv).rgb;
     vec3 night = textureGrad(nightMap,uv,gu,gv).rgb;
     float clouds = textureGrad(cloudMap,weather,gu,gv).r;
-    float shadow = textureGrad(cloudMap,weather+vec2(.0007,-.0012),gu,gv).r;
+    // Sample the cloud deck slightly sunward of the ground receiving its shadow.
+    vec2 towardSun = (inward.x*gu + inward.y*gv)*sphere.z;
+    float shadow = textureGrad(cloudMap,weather + towardSun*.004,gu,gv).r;
     float water = smoothstep(.012,.12,albedo.b-albedo.r);
     float incidence = dot(n,light);
     float daylight = smoothstep(-.13,.46,incidence);
@@ -106,7 +101,7 @@ vec3 earth(vec3 background, vec2 p, int index, float dist) {
     atmosphere += darkness*(1.-daylight);
     atmosphere += air*grazing*(.84+.66*bright)+halo;
     float facing = max(0.,dot(inward,n.xy));
-    float hot = pow(facing,6.)*(1.05+1.18*heat);
+    float hot = pow(facing,8.)*(.38+1.65*heat);
     atmosphere += vec3(1.,.35,.075)*hot*(.48+grazing*2.+clouds*.86);
     color = mix(color,atmosphere,smoothstep(0.,1.25,(1.-r)*sphere.z));
   }
@@ -128,16 +123,20 @@ vec3 moon(vec3 background, vec2 p) {
   float r = length(pos);
   if (r>=1.) return background;
   vec3 n = vec3(pos,sqrt(1.-r*r));
-  vec3 local = n;
-  local.xy = turn(-.13)*local.xy;
-  local.yz = turn(angles[2].y)*local.yz;
-  vec2 uv = vec2((atan(local.x,local.z)+angles[2].x)*.5,asin(local.y))/PI+.5;
+  vec3 local = orientation[2]*n;
+  vec2 uv = vec2(atan(local.x,local.z)*.5,asin(clamp(local.y,-1.,1.)))/PI+.5;
   vec2 dx = dFdx(uv), dy = dFdy(uv);
   dx.x -= round(dx.x); dy.x -= round(dy.x);
   float rock = textureGrad(moonMap,uv,dx,dy).r;
-  float detail = textureGrad(moonMap,uv+vec2(.001,-.002),dx,dy).r;
-  float lambert = dot(n,normalize(vec3(-.86,.41,.34))) + (rock-detail)*.45;
-  vec3 silver = mix(vec3(.99,.98,1.),vec3(1.,.94,.85),n.y*.5+.5);
+  // The last rows of the equirectangular map stretch into rays over a pole.
+  // Blend in a locally projected patch of the same cratered highlands there.
+  float pole = smoothstep(.946,.992,abs(local.y));
+  vec2 polarUV = vec2(.11,.6)+local.xz*vec2(.16,.32);
+  rock = mix(rock,texture(moonMap,polarUV).r,pole);
+  vec2 towardSun = (lights[2].x*dx + lights[2].y*dy)*body.z;
+  float detail = textureGrad(moonMap,uv+towardSun*.005,dx,dy).r;
+  float lambert = dot(n,lights[2]) + (rock-detail)*.45*(1.-pole);
+  vec3 silver = mix(vec3(.98,.99,1.),vec3(1.,.94,.85),max(0.,lambert));
   float albedo = pow(rock,1.55)*1.22;
   vec3 color = albedo*(vec3(.064,.094,.15)+silver*pow(max(0.,lambert),.51));
   color += vec3(.08,.13,.23)*pow(1.-n.z,3.)*.42;
@@ -184,10 +183,11 @@ void main() {
   float d = length(v);
   vec2 uv = (p-.5*resolution)/max(resolution.y,resolution.x*.5625)*vec2(.5625,1.)+.5;
   vec3 color = texture(skyMap,uv).rgb * vec3(.53,.65,.78);
-  color = mix(earth(color,p,0,d),color,focus.y+focus.z);
-  color = mix(earth(color,p,1,d),color,focus.x+focus.z);
-  color = mix(moon(color,p),color,focus.x+focus.y);
-  color += flare(v,d)*(1.-.85*(focus.x+focus.y)-focus.z);
+  if (focus.y+focus.z < 1.) color = mix(earth(color,p,0,d),color,focus.y+focus.z);
+  if (focus.x+focus.z < 1.) color = mix(earth(color,p,1,d),color,focus.x+focus.z);
+  if (focus.x+focus.y < 1.) color = mix(moon(color,p),color,focus.x+focus.y);
+  float wide = 1.-focus.x-focus.y-focus.z;
+  if(wide>0.) color += flare(v,d)*wide;
   if(blast>=0. && blast<8.)color+=explosion(v,d);
   // Shoulder compression retains structure in the sunlit cloud banks.
   vec3 shoulder = max(color-.74,vec3(0.));
