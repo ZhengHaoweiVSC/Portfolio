@@ -37,6 +37,12 @@ Compared the email beneath the name and in the lower left at 1280 × 720 and 639
 
 In the 390 × 844 rehearsal the day count disappeared at 23h 59m 59s and returned at midnight UTC. The Moon remained centered under the hours within 0.01 CSS pixels. Checked the daylight and night Earth highlights, lunar hover, a software-rendered drag, opening and closing with the return button, keyboard focus restoration and Escape during the lunar panel entrance. The email link uses the supplied address. No email was sent.
 
+## Projects update
+
+Reviewed the six entries on desktop and at 390 × 844 and 320 × 568. DurHack 11 sits between SWICS and HackSheffield 10. The puzzle diagram uses the project's sixteen pieces and the adjacent interface link opens the original screenshot. Reduced the size of the scattered pieces after two touched in the first preview. Adjusted the link text on small screens to keep both links on a single row.
+
+The flight thumbnail shows a sample New York to London route. Boatfolio uses the supplied screenshot and links to the working previous site and its source. Verified that the original coffee setup still opens, and checked the original project copy independently of the new thumbnails.
+
 ### Review references
 
 - [Taste Skill](https://github.com/Leonxlnx/taste-skill/blob/main/skills/taste-skill/SKILL.md) informed the removal of redundant numbered captions and the choice to let the globes dominate the frame.

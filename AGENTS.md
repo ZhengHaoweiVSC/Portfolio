@@ -16,4 +16,6 @@ Leave the scene free of visible gesture instructions. Use the Earth labels, poin
 
 Group the email link beneath the name in quieter Manrope text. Use the lower left only on screens where the link would crowd the upper Earth at its farthest point. Hide the days field during the last 24 hours. Keep the Moon anchored to the hours. Use subtle surface highlights on hover and keyboard focus. Let the reading panels fade back into orbit on close and respect reduced motion.
 
+Keep DurHack 11 directly before HackSheffield 10. The jigsaw solver and flight search are separate projects. Use the solver's actual puzzle pieces and link to the unmodified interface screenshot. Show Boatfolio as the previous portfolio.
+
 Both Earths share an idle rotation rate. Allow continuous rotation across the poles, including on the Moon. Light every body from the central Sun. Trigger the collision at midnight UTC on 1 January, using the actual length of the calendar year. Restore the far positions after the explosion.
